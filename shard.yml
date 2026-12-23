@@ -1,0 +1,13 @@
+name: tdigest
+version: 0.1.0
+
+authors:
+  - Stephen Belanger
+
+description: |
+  Pure-Crystal, zero-dependency merging centroid T-Digest (Dunning & Ertl) for
+  accurate streaming tail quantiles, CDF estimation, distributed merging, and
+  compact "TDG1" binary serialization.
+
+crystal: '>= 1.22.0'
+license: MIT
