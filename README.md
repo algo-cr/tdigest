@@ -19,7 +19,7 @@ Add this to your application's `shard.yml`:
 dependencies:
   tdigest:
     github: algo-cr/tdigest
-    branch: main
+    version: ~> 1.0.0
 ```
 
 Requires Crystal `>= 1.22.0`.
