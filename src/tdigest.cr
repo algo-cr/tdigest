@@ -15,7 +15,7 @@ require "math"
 # ```
 class TDigest
   # Current shard version.
-  VERSION = "0.1.0"
+  VERSION = "1.0.0"
 
   # Exception raised when deserializing invalid or corrupted `"TDG1"` payloads.
   class Error < Exception
