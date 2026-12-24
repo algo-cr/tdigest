@@ -3,7 +3,18 @@ require "math"
 # Merging centroid T-Digest (Dunning & Ertl) for bounded-memory distributed
 # quantile and CDF estimation with compact little-endian `"TDG1"` binary
 # serialization.
+#
+# ```
+# require "tdigest"
+#
+# td = TDigest.new(compression: 100.0)
+# 10_000.times { |i| td.add(i.to_f64) }
+# td.quantile(0.50) # => ~5000.0
+# td.quantile(0.99) # => ~9900.0
+# td.cdf(5_000.0)   # => ~0.5
+# ```
 class TDigest
+  # Current shard version.
   VERSION = "0.1.0"
 
   # Exception raised when deserializing invalid or corrupted `"TDG1"` payloads.
@@ -13,18 +24,31 @@ class TDigest
   # A weighted cluster of samples represented by their arithmetic mean and
   # cumulative weight.
   struct Centroid
+    # Weighted arithmetic mean of samples in this centroid.
     property mean : Float64
+
+    # Cumulative positive weight of samples in this centroid.
     property weight : Float64
 
+    # Creates a new centroid with sample *mean* and *weight* (defaults to `1.0`).
     def initialize(@mean : Float64, @weight : Float64 = 1.0)
     end
   end
 
-  MAGIC       = 0x5444_4731_u32 # "TDG1"
-  HEADER_SIZE =              40
+  # Little-endian 4-byte wire-format magic (`"TDG1"`).
+  MAGIC = 0x5444_4731_u32
 
+  # Serialized `"TDG1"` header size in bytes.
+  HEADER_SIZE = 40
+
+  # Compression parameter controlling accuracy vs. centroid count (higher values
+  # retain more centroids for tighter tail accuracy).
   getter compression : Float64
+
+  # Minimum observed sample value (`Float64::INFINITY` when empty).
   getter min : Float64 = Float64::INFINITY
+
+  # Maximum observed sample value (`-Float64::INFINITY` when empty).
   getter max : Float64 = -Float64::INFINITY
 
   @centroids : Array(Centroid)
@@ -40,6 +64,9 @@ class TDigest
   @sin_delta : Float64 = 0.0
   @use_trig_fast_path : Bool = false
 
+  # Creates an empty `TDigest` with the given *compression* parameter (defaults
+  # to `100.0`). Raises `ArgumentError` if *compression* is non-positive or
+  # non-finite.
   def initialize(@compression : Float64 = 100.0)
     if @compression <= 0.0 || @compression.nan? || @compression.infinite?
       raise ArgumentError.new("TDigest compression must be finite and > 0")
@@ -51,6 +78,7 @@ class TDigest
     @cum_weights = [] of Float64
   end
 
+  # :nodoc:
   protected def initialize(
     @compression : Float64,
     @min : Float64,
@@ -441,10 +469,12 @@ class TDigest
     )
   end
 
+  # :nodoc:
   protected def centroids_internal : Array(Centroid)
     @centroids
   end
 
+  # :nodoc:
   protected def buffer_empty? : Bool
     @buffer.empty?
   end
